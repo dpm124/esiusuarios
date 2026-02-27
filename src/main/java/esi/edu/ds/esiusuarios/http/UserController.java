@@ -1,0 +1,37 @@
+package esi.edu.ds.esiusuarios.http;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import esi.edu.ds.esiusuarios.services.UserService;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import java.util.Map;
+import org.json.JSONObject;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+
+@RestController
+@RequestMapping("/users")
+public class UserController {
+
+    @Autowired
+    private UserService userService;
+
+    @PostMapping("/login")
+    public String login(@RequestBody Map<String, String> credentials) {
+
+        JSONObject jsonCredentials = new JSONObject(credentials);
+        String name = jsonCredentials.getString("name");
+        String password = jsonCredentials.getString("pwd");
+
+        if (name.isEmpty() || password.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Crendenciales vacías");
+        }
+        String resutl = this.userService.login(name, password);
+        if (resutl == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Crendenciales incorrectas");
+        }
+        return resutl;
+    }
+}

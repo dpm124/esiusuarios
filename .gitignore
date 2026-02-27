@@ -31,3 +31,8 @@ build/
 
 ### VS Code ###
 .vscode/
+.factorypath
+.project
+.settings
+.settings/
+bin/
