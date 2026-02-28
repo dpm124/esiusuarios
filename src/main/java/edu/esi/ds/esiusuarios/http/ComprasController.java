@@ -17,7 +17,7 @@ import jakarta.servlet.http.HttpSession;
 public class ComprasController {
 
     @Autowired
-    private UserService usuariosService;
+    private UserService userService;
 
     @PutMapping("/comprar")
     public void comprar(HttpSession session, HttpServletResponse response, @RequestBody String userToken)
@@ -28,6 +28,8 @@ public class ComprasController {
             response.sendRedirect("http://www.uclm.es/"); // redirige a la página de inicio de sesión si el token no es válido
             return;
         }
+
+        this.userService.checkToken(userToken, sessionId); // se llama al servicio para comprobar el token del usuario, y si es válido, se le permite comprar la entrada
     }
 
     
