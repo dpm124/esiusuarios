@@ -18,16 +18,16 @@ public class comprasController {
     private UserService usuariosService;
 
     @PutMapping("/comprar")
-    public void comprar(HttpSession session, HttpServletResponse response, @RequestBody String userToken)
+    public String comprar(HttpSession session, HttpServletResponse response, @RequestBody String userToken)
             throws IOException {
 
         String sessionId = session.getId();
         if (userToken == null || userToken.isEmpty()) {
             response.sendRedirect("http://ww.uclm.es");
-            return;
+            return null;
         }
 
-        this.usuariosService.checkToken(userToken, sessionId);
+        return this.usuariosService.checkToken(userToken, sessionId);
 
     }
 
