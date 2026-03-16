@@ -34,4 +34,24 @@ public class UserController {
         }
         return resutl;
     }
+
+    @PostMapping("/registrar")
+    public String registrar(@RequestBody Map<String, String> credentials) {
+
+        JSONObject jsonCredentials = new JSONObject(credentials);
+        String email = jsonCredentials.getString("name");
+        String password = jsonCredentials.getString("pwd");
+
+        if (email.isEmpty() || password.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Crendenciales vacías");
+        }
+
+        String result = this.userService.registrar(email, password);
+
+        if (result == null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "El usuario ya existe");
+        }
+        return result;
+    }
+
 }
