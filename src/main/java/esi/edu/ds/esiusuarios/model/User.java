@@ -32,6 +32,10 @@ public class User {
         return check;
     }
 
+    public String getToken() {
+        throw new UnsupportedOperationException("Unimplemented method 'getToken'");
+    }
+
 
 
 }
