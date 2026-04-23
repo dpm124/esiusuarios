@@ -54,4 +54,22 @@ public class UserController {
         return result;
     }
 
+    @PostMapping("/cancelar")
+    public String cancelar(@RequestBody Map<String, String> credentials) {
+
+        JSONObject jsonCredentials = new JSONObject(credentials);
+        String email = jsonCredentials.getString("name");
+        String password = jsonCredentials.getString("pwd");
+
+        if (email.isEmpty() || password.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Crendenciales vacías");
+        }
+
+        boolean result = this.userService.cancelarCuenta(email, password);
+        if (!result) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Credenciales incorrectas o usuario no existe");
+        }
+        return "Cuenta cancelada exitosamente";
+    }
+
 }
