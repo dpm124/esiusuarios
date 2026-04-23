@@ -1,43 +1,60 @@
 package esi.edu.ds.esiusuarios.services;
 
-import java.util.List;
+import java.util.Optional;
 import esi.edu.ds.esiusuarios.model.User;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import esi.edu.ds.esiusuarios.auxiliares.Manager;
+import esi.edu.ds.esiusuarios.dao.UserDao;
+import esi.edu.ds.esiusuarios.dao.TokenDao;
+import esi.edu.ds.esiusuarios.model.Token;
 
 @Service
 public class UserService {
 
-    private List<User> users;
+    @Autowired
+    private UserDao userDao;
 
-    public UserService() {
-        // Initialize the list of users
-        this.users = List.of(
-                new User("Pepe", "pepe123", ""),
-                new User("Ana", "ana123", ""));
-    }
+    @Autowired
+    private TokenDao tokenDao;
 
-    public String login(String name, String password) {
-        for (User user : users) {
-            if (user.getName().equals(name) && user.getPassword().equals(password)) {
-                return "Login successful";
-            }
+    public String login(String email, String password) {
+        Optional<User> user = userDao.findByEmail(email);
+        if (user.isEmpty()) {
+            return null;
         }
-        return null;
-    }
+        if (!user.get().getPassword().equals(password)) {
+            return null;
+        }
 
-    public String checkToken(String token, String sessionId) {
-        throw new UnsupportedOperationException("Not implemented yet");
+        Token token = new Token(user.get());
+        tokenDao.save(token);
+        return token.getValor(); // Devuelve el token generado
     }
 
     public String registrar(String email, String password) {
-        User newUser = new User(email, password, String.valueOf(this.users.size() + 1));
-        this.users.add(newUser);
+
+        Optional<User> existente = userDao.findByEmail(email);
+        if (existente.isPresent()) {
+            return null; // Email ya está registrado
+        }
+
+        User newUser = new User(email, password);
+        userDao.save(newUser);
 
         Manager.getInstance().getEmailService().sendEmail(email,
-        "asunto", "Bienvenidoa a esiusuarios",
-        "texto", "Bienvenido al sistema. Confirma tu registro haciendo clic en el siguiente enlace: http://localhost:8080/confirmar?token=" + newUser.getToken());
+                "asunto", "Bienvenidoa a esiusuarios",
+                "texto", "Bienvenido al sistema.");
 
         return "Le hemos enviado un email de confirmación a " + email;
+    }
+
+    public String checkToken(String token, String sessionId) {
+
+        Optional<Token> tokenOpt = tokenDao.findByValor(token);
+        if (tokenOpt.isEmpty()) {
+            return null; // Token no encontrado
+        }
+        return tokenOpt.get().getUsuario().getEmail(); // Devuelve el email del usuario asociado al token
     }
 }
