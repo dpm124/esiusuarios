@@ -1,5 +1,6 @@
 package esi.edu.ds.esiusuarios.services;
 
+import java.util.List;
 import java.util.Optional;
 import esi.edu.ds.esiusuarios.model.User;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -56,5 +57,23 @@ public class UserService {
             return null; // Token no encontrado
         }
         return tokenOpt.get().getUsuario().getEmail(); // Devuelve el email del usuario asociado al token
+    }
+
+    public boolean cancelarCuenta(String email, String password) {
+        Optional<User> userOpt = userDao.findByEmail(email);
+        if (userOpt.isEmpty()) {
+            return false; // Usuario no encontrado
+        }
+        if (!userOpt.get().getPassword().equals(password)) {
+            return false; // Contraseña incorrecta
+        }
+
+        //Primero borramos los tokens asociados al usuario
+        List<Token> tokens = tokenDao.findByUsuario(userOpt.get());
+        tokenDao.deleteAll(tokens);
+
+        // Luego borramos el usuario
+        userDao.delete(userOpt.get());
+        return true; // Cuenta cancelada exitosamente
     }
 }
