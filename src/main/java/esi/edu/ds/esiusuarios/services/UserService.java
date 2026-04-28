@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 import esi.edu.ds.esiusuarios.model.User;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import esi.edu.ds.esiusuarios.auxiliares.Manager;
 import esi.edu.ds.esiusuarios.dao.UserDao;
@@ -19,12 +20,14 @@ public class UserService {
     @Autowired
     private TokenDao tokenDao;
 
+    private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
+
     public String login(String email, String password) {
         Optional<User> user = userDao.findByEmail(email);
         if (user.isEmpty()) {
             return null;
         }
-        if (!user.get().getPassword().equals(password)) {
+        if (!encoder.matches(password, user.get().getPassword())) {
             return null;
         }
 
@@ -40,7 +43,7 @@ public class UserService {
             return null; // Email ya está registrado
         }
 
-        User newUser = new User(email, password);
+        User newUser = new User(email, encoder.encode(password));
         userDao.save(newUser);
 
         Manager.getInstance().getEmailService().sendEmail(email,
@@ -56,7 +59,14 @@ public class UserService {
         if (tokenOpt.isEmpty()) {
             return null; // Token no encontrado
         }
-        return tokenOpt.get().getUsuario().getEmail(); // Devuelve el email del usuario asociado al token
+
+        Token t = tokenOpt.get();
+        long tiempoTranscurrido = System.currentTimeMillis() - t.getHora();
+        if (tiempoTranscurrido > 2 * 60 * 1000) { // Si el token ha expirado (más de 2 minutos)
+            tokenDao.delete(t);
+            return null; // Token caducado
+        }
+        return t.getUsuario().getEmail(); // Token válido, devuelve el email del usuario asociado
     }
 
     public boolean cancelarCuenta(String email, String password) {
@@ -64,16 +74,20 @@ public class UserService {
         if (userOpt.isEmpty()) {
             return false; // Usuario no encontrado
         }
-        if (!userOpt.get().getPassword().equals(password)) {
+        if (!encoder.matches(password, userOpt.get().getPassword())) {
             return false; // Contraseña incorrecta
         }
 
-        //Primero borramos los tokens asociados al usuario
+        // Primero borramos los tokens asociados al usuario
         List<Token> tokens = tokenDao.findByUsuario(userOpt.get());
         tokenDao.deleteAll(tokens);
 
         // Luego borramos el usuario
         userDao.delete(userOpt.get());
         return true; // Cuenta cancelada exitosamente
+    }
+
+    public boolean existeUsuario(String email) {
+        return userDao.findByEmail(email).isPresent();
     }
 }
