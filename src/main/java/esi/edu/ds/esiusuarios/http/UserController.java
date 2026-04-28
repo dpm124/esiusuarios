@@ -80,4 +80,36 @@ public class UserController {
         return "Cuenta cancelada exitosamente";
     }
 
+    @PostMapping("/recuperar")
+    public String recuperar(@RequestBody Map<String, String> body) {
+
+        JSONObject jsonRequest = new JSONObject(body);
+        String email = jsonRequest.getString("email");
+
+        if (email.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email vacío");
+        }
+
+        // Devolvmeos el msimo mensaje (no revelamos si el email existe o no)
+        userService.solicitarRecuperacion(email);
+        return "Si el email existe, se ha enviado un correo de recuperación";
+    }
+
+    @PostMapping("/resetPassword")
+    public String resetPassword(@RequestBody Map<String, String> body) {
+
+        JSONObject jsonRequest = new JSONObject(body);
+        String token = jsonRequest.getString("token");
+        String newPassword = jsonRequest.getString("pwd");
+
+        if (token.isEmpty() || newPassword.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Token o nueva contraseña vacíos");
+        }
+
+        boolean ok = userService.resetPassword(token, newPassword);
+        if (!ok) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token inválido o expirado");
+        }
+        return "Contraseña restablecida exitosamente";
+    }
 }
