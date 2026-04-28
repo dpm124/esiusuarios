@@ -10,9 +10,14 @@ import esi.edu.ds.esiusuarios.auxiliares.Manager;
 import esi.edu.ds.esiusuarios.dao.UserDao;
 import esi.edu.ds.esiusuarios.dao.TokenDao;
 import esi.edu.ds.esiusuarios.model.Token;
+import esi.edu.ds.esiusuarios.model.TokenRecuperacion;
+import esi.edu.ds.esiusuarios.dao.TokenRecuperacionDao;
 
 @Service
 public class UserService {
+
+    @Autowired
+    private TokenRecuperacionDao tokenRecuperacionDao;
 
     @Autowired
     private UserDao userDao;
@@ -90,4 +95,46 @@ public class UserService {
     public boolean existeUsuario(String email) {
         return userDao.findByEmail(email).isPresent();
     }
+
+    public String solicitarRecuperacion(String email) {
+        Optional<User> userOpt = userDao.findByEmail(email);
+        if (userOpt.isEmpty()) {
+            return null; // Usuario no encontrado
+        }
+
+        // Borramos los tokens de recuperación anteriores del usuario
+        List<TokenRecuperacion> anteriores = tokenRecuperacionDao.findByUsuario(userOpt.get());
+        tokenRecuperacionDao.deleteAll(anteriores);
+
+        TokenRecuperacion token = new TokenRecuperacion(userOpt.get());
+        tokenRecuperacionDao.save(token);
+
+        String enlace = "http://localhost:4200/resetPassword?token=" + token.getValor();
+        Manager.getInstance().getEmailService().sendEmail(email,
+            "asunto", "Recuperación de contraseña",
+            "texto", "Haz clic en este enlace para restablecer tu contraseña: " + enlace);
+
+        return "Si el email existe, recibirás un correo con instrucciones.";
+    }
+
+    public boolean resetPassword(String tokenValor, String nuevaPassword) {
+        Optional<TokenRecuperacion> tokenOpt = tokenRecuperacionDao.findByValor(tokenValor);
+        if (tokenOpt.isEmpty()) {
+            return false;
+        }
+
+        TokenRecuperacion token = tokenOpt.get();
+        long tiempoTranscurrido = System.currentTimeMillis() - token.getHora();
+        if (tiempoTranscurrido > 15 * 60 * 1000) { // 15 minutos de caducidad
+            tokenRecuperacionDao.delete(token);
+            return false;
+        }
+
+        User user = token.getUsuario();
+        user.setPassword(encoder.encode(nuevaPassword));
+        userDao.save(user);
+        tokenRecuperacionDao.delete(token);
+        return true;
+    }
+
 }
