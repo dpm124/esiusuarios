@@ -1,0 +1,35 @@
+package esi.edu.ds.esiusuarios.services;
+
+import java.util.List;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
+import esi.edu.ds.esiusuarios.dao.TokenDao;
+import jakarta.transaction.Transactional;
+import esi.edu.ds.esiusuarios.model.Token;
+
+@Service
+public class TokenLiberadorService {
+
+    @Autowired
+    private TokenDao tokenDao;
+
+    private static final long TIEMPO_LIMITE = 2 * 60 * 1000; // 2 minutos en milisegundos
+
+    @Scheduled(fixedRate = 60 * 1000) // Ejecutar cada minuto
+    @Transactional
+    public void liberarTokensCaducados() {
+
+        List<Token> tokens = tokenDao.findAll();
+        long ahora = System.currentTimeMillis();
+
+        for (Token token : tokens) {
+            long tiempoTranscurrido = ahora - token.getHora();
+            if (tiempoTranscurrido > TIEMPO_LIMITE) {
+                tokenDao.delete(token);
+                System.out.println("Token de sesion caducado y eliminado: " + token.getValor());
+            }
+        }
+    }
+
+}
