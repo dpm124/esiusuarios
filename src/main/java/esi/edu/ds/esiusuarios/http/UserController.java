@@ -30,6 +30,12 @@ public class UserController {
         if (name.isEmpty() || password.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Crendenciales vacías");
         }
+        
+        //Comporbar si el usuario existe
+        if (!userService.existeUsuario(name)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuario no existe");
+        }
+
         String resutl = this.userService.login(name, password);
         if (resutl == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Crendenciales incorrectas");
