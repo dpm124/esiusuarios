@@ -67,7 +67,7 @@ public class UserService {
 
         Token t = tokenOpt.get();
         long tiempoTranscurrido = System.currentTimeMillis() - t.getHora();
-        if (tiempoTranscurrido > 2 * 60 * 1000) { // Si el token ha expirado (más de 2 minutos)
+        if (tiempoTranscurrido > 10 * 60 * 1000) { // Si el token ha expirado (más de 10 minutos)
             tokenDao.delete(t);
             return null; // Token caducado
         }
