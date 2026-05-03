@@ -24,7 +24,7 @@ public class UserController {
     public ResponseEntity<?> login(@RequestBody Map<String, String> credentials) {
 
         String name = credentials.get("name");
-        String password = credentials.get("pwd");
+        String password = credentials.get("password");
 
         if (name == null || name.isBlank() || password == null || password.isBlank()) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Credenciales vacías");
@@ -43,9 +43,9 @@ public class UserController {
 
     @PostMapping("/registrar")
     public ResponseEntity<?> registrar(@RequestBody Map<String, String> body) {
-        // 1. Mapear claves EXACTAS del frontend (name y pwd)
+        // 1. Mapear claves EXACTAS del frontend (name y password)
         String email = body.get("name"); 
-        String password = body.get("pwd");
+        String password = body.get("password");
 
         // 2. Validación de nulos/vacíos temprana
         if (email == null || email.isBlank() || password == null || password.isBlank()) {
@@ -70,11 +70,27 @@ public class UserController {
         return ResponseEntity.ok(result);
     }
 
+    @PostMapping("/validar-password")
+    public ResponseEntity<DtoRespuestaValidacionPasswd> validarPassword(@RequestBody Map<String, String> body) {
+        String email = body.get("name");
+        if (email == null || email.isBlank()) {
+            email = body.get("email");
+        }
+
+        String password = body.get("password");
+        if (password == null || password.isBlank()) {
+            password = body.get("password");
+        }
+
+        DtoRespuestaValidacionPasswd validation = userService.validatePassword(password, email);
+        return ResponseEntity.ok(validation);
+    }
+
     @PostMapping("/cancelar")
     public ResponseEntity<?> cancelar(@RequestBody Map<String, String> credentials) {
 
         String email = credentials.get("name");
-        String password = credentials.get("pwd");
+        String password = credentials.get("password");
 
         if (email == null || email.isBlank() || password == null || password.isBlank()) {
             return ResponseEntity.badRequest().body("Credenciales vacías");
@@ -106,7 +122,7 @@ public class UserController {
     public ResponseEntity<?> resetPassword(@RequestBody Map<String, String> body) {
 
         String token = body.get("token");
-        String newPassword = body.get("pwd");
+        String newPassword = body.get("password");
 
         if (token == null || token.isBlank() || newPassword == null || newPassword.isBlank()) {
             return ResponseEntity.badRequest().body("Token o nueva contraseña vacíos");
