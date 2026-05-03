@@ -11,7 +11,7 @@ import jakarta.persistence.Table;
 
 @Entity
 @Table(name = "tokens")
-public class Token {
+public class TokenSesion {
 
     @Id
     @Column(length = 36)
@@ -24,10 +24,10 @@ public class Token {
     private User usuario;
 
     // Constructor vacío requerido por JPA
-    public Token() {
+    public TokenSesion() {
     }
 
-    public Token(User usuario) {
+    public TokenSesion(User usuario) {
         this.valor = UUID.randomUUID().toString();
         this.hora = System.currentTimeMillis();
         this.usuario = usuario;

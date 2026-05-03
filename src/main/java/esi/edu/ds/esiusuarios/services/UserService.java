@@ -9,7 +9,7 @@ import org.springframework.stereotype.Service;
 import esi.edu.ds.esiusuarios.auxiliares.Manager;
 import esi.edu.ds.esiusuarios.dao.UserDao;
 import esi.edu.ds.esiusuarios.dao.TokenDao;
-import esi.edu.ds.esiusuarios.model.Token;
+import esi.edu.ds.esiusuarios.model.TokenSesion;
 import esi.edu.ds.esiusuarios.dto.DtoRespuestaValidacionPasswd;
 
 @Service
@@ -40,7 +40,7 @@ public class UserService {
             return null;
         }
 
-        Token token = new Token(user.get());
+        TokenSesion token = new TokenSesion(user.get());
         tokenDao.save(token);
         return token.getValor(); // Devuelve el token generado
     }
@@ -74,12 +74,12 @@ public class UserService {
 
     public String checkToken(String token, String sessionId) {
 
-        Optional<Token> tokenOpt = tokenDao.findByValor(token);
+        Optional<TokenSesion> tokenOpt = tokenDao.findByValor(token);
         if (tokenOpt.isEmpty()) {
             return null; // Token no encontrado
         }
 
-        Token t = tokenOpt.get();
+        TokenSesion t = tokenOpt.get();
         long tiempoTranscurrido = System.currentTimeMillis() - t.getHora();
         if (tiempoTranscurrido > 10 * 60 * 1000) { // Si el token ha expirado (más de 10 minutos)
             tokenDao.delete(t);
@@ -102,7 +102,7 @@ public class UserService {
         }
 
         // Primero borramos los tokens asociados al usuario
-        List<Token> tokens = tokenDao.findByUsuario(userOpt.get());
+        List<TokenSesion> tokens = tokenDao.findByUsuario(userOpt.get());
         tokenDao.deleteAll(tokens);
 
         // Luego borramos el usuario

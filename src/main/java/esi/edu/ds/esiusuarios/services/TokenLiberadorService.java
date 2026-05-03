@@ -6,7 +6,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import esi.edu.ds.esiusuarios.dao.TokenDao;
 import jakarta.transaction.Transactional;
-import esi.edu.ds.esiusuarios.model.Token;
+import esi.edu.ds.esiusuarios.model.TokenSesion;
 
 @Service
 public class TokenLiberadorService {
@@ -20,10 +20,10 @@ public class TokenLiberadorService {
     @Transactional
     public void liberarTokensCaducados() {
 
-        List<Token> tokens = tokenDao.findAll();
+        List<TokenSesion> tokens = tokenDao.findAll();
         long ahora = System.currentTimeMillis();
 
-        for (Token token : tokens) {
+        for (TokenSesion token : tokens) {
             long tiempoTranscurrido = ahora - token.getHora();
             if (tiempoTranscurrido > TIEMPO_LIMITE) {
                 tokenDao.delete(token);

@@ -8,10 +8,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import java.util.Map;
-import org.json.JSONObject;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.server.ResponseStatusException;
 import esi.edu.ds.esiusuarios.dto.DtoRespuestaValidacionPasswd;
 
 @RestController
@@ -23,99 +21,100 @@ public class UserController {
     private UserService userService;
 
     @PostMapping("/login")
-    public String login(@RequestBody Map<String, String> credentials) {
+    public ResponseEntity<?> login(@RequestBody Map<String, String> credentials) {
 
-        JSONObject jsonCredentials = new JSONObject(credentials);
-        String name = jsonCredentials.getString("name");
-        String password = jsonCredentials.getString("pwd");
+        String name = credentials.get("name");
+        String password = credentials.get("pwd");
 
-        if (name.isEmpty() || password.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Crendenciales vacías");
+        if (name == null || name.isBlank() || password == null || password.isBlank()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Credenciales vacías");
         }
-        
-        //Comporbar si el usuario existe
+
         if (!userService.existeUsuario(name)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuario no existe");
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Usuario no existe");
         }
 
-        String resutl = this.userService.login(name, password);
-        if (resutl == null) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Crendenciales incorrectas");
-        }
-        return resutl;
-    }
-
-    @PostMapping("/registrar")
-    public ResponseEntity<?> registrar(@RequestBody Map<String, String> credentials) {
-
-        JSONObject jsonCredentials = new JSONObject(credentials);
-        String email = jsonCredentials.getString("name");
-        String password = jsonCredentials.getString("pwd");
-
-        if (email.isEmpty() || password.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Crendenciales vacías");
-        }
-
-        DtoRespuestaValidacionPasswd validation = this.userService.validatePassword(password, email);
-        if (!validation.strong()) {
-            return ResponseEntity.badRequest().body(validation);
-        }
-
-        String result = this.userService.registrar(email, password);
-
+        String result = this.userService.login(name, password);
         if (result == null) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "El usuario ya existe");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Credenciales incorrectas");
         }
         return ResponseEntity.ok(result);
     }
 
+    @PostMapping("/registrar")
+    public ResponseEntity<?> registrar(@RequestBody Map<String, String> body) {
+        // 1. Mapear claves EXACTAS del frontend (name y pwd)
+        String email = body.get("name"); 
+        String password = body.get("pwd");
+
+        // 2. Validación de nulos/vacíos temprana
+        if (email == null || email.isBlank() || password == null || password.isBlank()) {
+            return ResponseEntity.badRequest().body("Credenciales incompletas. Por favor, proporcione email y contraseña.");
+        }
+
+        // 3. Validación de fuerza de contraseña (nbvcxz)
+        DtoRespuestaValidacionPasswd validation = this.userService.validatePassword(password, email);
+        if (!validation.strong()) {
+            return ResponseEntity.badRequest().body(validation); // Enviamos el feedback completo al frontend
+        }
+
+        // 4. Intento de registro ÚNICO
+        String result = this.userService.registrar(email, password);
+
+        if (result == null) {
+            // 409 Conflict si el email ya existe
+            return ResponseEntity.status(HttpStatus.CONFLICT).body("El usuario ya existe");
+        }
+
+        // 200 OK con el mensaje de éxito
+        return ResponseEntity.ok(result);
+    }
+
     @PostMapping("/cancelar")
-    public String cancelar(@RequestBody Map<String, String> credentials) {
+    public ResponseEntity<?> cancelar(@RequestBody Map<String, String> credentials) {
 
-        JSONObject jsonCredentials = new JSONObject(credentials);
-        String email = jsonCredentials.getString("name");
-        String password = jsonCredentials.getString("pwd");
+        String email = credentials.get("name");
+        String password = credentials.get("pwd");
 
-        if (email.isEmpty() || password.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Crendenciales vacías");
+        if (email == null || email.isBlank() || password == null || password.isBlank()) {
+            return ResponseEntity.badRequest().body("Credenciales vacías");
         }
 
         boolean result = this.userService.cancelarCuenta(email, password);
         if (!result) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Credenciales incorrectas o usuario no existe");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body("Credenciales incorrectas o usuario no existe");
         }
-        return "Cuenta cancelada exitosamente";
+        return ResponseEntity.ok("Cuenta cancelada exitosamente");
     }
 
     @PostMapping("/recuperar")
-    public String recuperar(@RequestBody Map<String, String> body) {
+    public ResponseEntity<?> recuperar(@RequestBody Map<String, String> body) {
 
-        JSONObject jsonRequest = new JSONObject(body);
-        String email = jsonRequest.getString("email");
+        String email = body.get("email");
 
-        if (email.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email vacío");
+        if (email == null || email.isBlank()) {
+            return ResponseEntity.badRequest().body("Email vacío");
         }
 
-        // Devolvmeos el msimo mensaje (no revelamos si el email existe o no)
+        // Devolvemos el mismo mensaje (no revelamos si el email existe o no)
         userService.solicitarRecuperacion(email);
-        return "Si el email existe, se ha enviado un correo de recuperación";
+        return ResponseEntity.ok("Si el email existe, se ha enviado un correo de recuperación");
     }
 
     @PostMapping("/resetPassword")
     public ResponseEntity<?> resetPassword(@RequestBody Map<String, String> body) {
 
-        JSONObject jsonRequest = new JSONObject(body);
-        String token = jsonRequest.getString("token");
-        String newPassword = jsonRequest.getString("pwd");
+        String token = body.get("token");
+        String newPassword = body.get("pwd");
 
-        if (token.isEmpty() || newPassword.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Token o nueva contraseña vacíos");
+        if (token == null || token.isBlank() || newPassword == null || newPassword.isBlank()) {
+            return ResponseEntity.badRequest().body("Token o nueva contraseña vacíos");
         }
 
         var recoveryEmail = userService.getRecoveryEmailIfTokenIsValid(token);
         if (recoveryEmail.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token inválido o expirado");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Token inválido o expirado");
         }
 
         DtoRespuestaValidacionPasswd validation = userService.validatePassword(newPassword, recoveryEmail.get());
@@ -125,7 +124,7 @@ public class UserController {
 
         boolean ok = userService.resetPassword(token, newPassword);
         if (!ok) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token inválido o expirado");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Token inválido o expirado");
         }
         return ResponseEntity.ok("Contraseña restablecida exitosamente");
     }
