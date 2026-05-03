@@ -2,6 +2,9 @@ package esi.edu.ds.esiusuarios.services;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Locale;
 import esi.edu.ds.esiusuarios.model.User;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -12,6 +15,12 @@ import esi.edu.ds.esiusuarios.dao.TokenDao;
 import esi.edu.ds.esiusuarios.model.Token;
 import esi.edu.ds.esiusuarios.model.TokenRecuperacion;
 import esi.edu.ds.esiusuarios.dao.TokenRecuperacionDao;
+// Import para validación de contraseñas
+import me.gosimple.nbvcxz.Nbvcxz;
+import me.gosimple.nbvcxz.scoring.Result;
+import me.gosimple.nbvcxz.resources.Configuration;
+import me.gosimple.nbvcxz.resources.ConfigurationBuilder;
+import me.gosimple.nbvcxz.resources.Dictionary;
 
 @Service
 public class UserService {
@@ -27,6 +36,8 @@ public class UserService {
 
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
+
+
     public String login(String email, String password) {
         Optional<User> user = userDao.findByEmail(email);
         if (user.isEmpty()) {
@@ -41,12 +52,18 @@ public class UserService {
         return token.getValor(); // Devuelve el token generado
     }
 
+    //#######################################################################################
+
     public String registrar(String email, String password) {
 
         Optional<User> existente = userDao.findByEmail(email);
         if (existente.isPresent()) {
             return null; // Email ya está registrado
         }
+
+        if (!isPasswordStrong(password, email)) {
+            return "La contraseña no cumple con los requisitos de seguridad.";
+        }   
 
         User newUser = new User(email, encoder.encode(password));
         userDao.save(newUser);
@@ -58,6 +75,10 @@ public class UserService {
         return "Le hemos enviado un email de confirmación a " + email;
     }
 
+
+    //#######################################################################################
+
+
     public String checkToken(String token, String sessionId) {
 
         Optional<Token> tokenOpt = tokenDao.findByValor(token);
@@ -67,12 +88,16 @@ public class UserService {
 
         Token t = tokenOpt.get();
         long tiempoTranscurrido = System.currentTimeMillis() - t.getHora();
-        if (tiempoTranscurrido > 2 * 60 * 1000) { // Si el token ha expirado (más de 2 minutos)
+        if (tiempoTranscurrido > 10 * 60 * 1000) { // Si el token ha expirado (más de 10 minutos)
             tokenDao.delete(t);
             return null; // Token caducado
         }
         return t.getUsuario().getEmail(); // Token válido, devuelve el email del usuario asociado
     }
+
+
+    //#######################################################################################
+
 
     public boolean cancelarCuenta(String email, String password) {
         Optional<User> userOpt = userDao.findByEmail(email);
@@ -92,9 +117,17 @@ public class UserService {
         return true; // Cuenta cancelada exitosamente
     }
 
+
+
+    //#######################################################################################
+
     public boolean existeUsuario(String email) {
         return userDao.findByEmail(email).isPresent();
     }
+
+
+    //#######################################################################################
+
 
     public String solicitarRecuperacion(String email) {
         Optional<User> userOpt = userDao.findByEmail(email);
@@ -102,7 +135,6 @@ public class UserService {
             return null; // Usuario no encontrado
         }
 
-        // Borramos los tokens de recuperación anteriores del usuario
         List<TokenRecuperacion> anteriores = tokenRecuperacionDao.findByUsuario(userOpt.get());
         tokenRecuperacionDao.deleteAll(anteriores);
 
@@ -117,6 +149,9 @@ public class UserService {
         return "Si el email existe, recibirás un correo con instrucciones.";
     }
 
+
+    //#######################################################################################
+
     public boolean resetPassword(String tokenValor, String nuevaPassword) {
         Optional<TokenRecuperacion> tokenOpt = tokenRecuperacionDao.findByValor(tokenValor);
         if (tokenOpt.isEmpty()) {
@@ -130,6 +165,10 @@ public class UserService {
             return false;
         }
 
+        if (!isPasswordStrong(nuevaPassword, token.getUsuario().getEmail())) {
+            return false; // El frontend deberá informar que no cumple los requisitos
+        }
+
         User user = token.getUsuario();
         user.setPassword(encoder.encode(nuevaPassword));
         userDao.save(user);
@@ -137,4 +176,46 @@ public class UserService {
         return true;
     }
 
+
+    //#######################################################################################
+
+
+    private boolean isPasswordStrong(String password, String email) {
+        if (password == null || password.isBlank()) return false;
+
+        Result result = new Nbvcxz(buildConfigurationWithEmail(email)).estimate(password); //Estimate contiene la puntuación de la contraseña y los patrones tipicos.
+        return result.getBasicScore() >= 3;
+    }
+
+    //#######################################################################################
+    private Configuration buildConfigurationWithEmail(String email) {
+        List<Dictionary> dictionaries = new ArrayList<>(ConfigurationBuilder.getDefaultDictionaries());
+
+        if (email != null && !email.isBlank()) {
+            HashMap<String, Integer> emailDictionary = new HashMap<>();
+            String normalizedEmail = email.trim().toLowerCase(Locale.ROOT); // Normalizamos el email para evitar problemas de mayúsculas o espacios
+            emailDictionary.put(normalizedEmail, 1);
+
+            int atIndex = normalizedEmail.indexOf('@'); // Si el email tiene un formato válido, separamos el local part y el domain part
+            if (atIndex > 0) {
+                String localPart = normalizedEmail.substring(0, atIndex);
+                String domainPart = normalizedEmail.substring(atIndex + 1);
+
+                if (!localPart.isBlank()) {
+                    emailDictionary.put(localPart, 1);
+                } 
+                // Agregamos el domain part al diccionario, ya que a menudo las personas usan partes del dominio en sus contraseñas
+                if (!domainPart.isBlank()) {
+                    emailDictionary.put(domainPart, 1);
+                }
+            }
+            // Agregamos el email completo al diccionario para penalizar contraseñas que contengan el email completo
+            dictionaries.add(new Dictionary("email", emailDictionary, true));
+        }
+
+        // Retornamos la configuración con el nuevo diccionario de email incluido
+        return new ConfigurationBuilder()
+            .setDictionaries(dictionaries)
+            .createConfiguration();
+    }
 }
