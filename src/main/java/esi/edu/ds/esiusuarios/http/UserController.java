@@ -10,7 +10,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import java.util.Map;
 import org.json.JSONObject;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.server.ResponseStatusException;
+import esi.edu.ds.esiusuarios.dto.DtoRespuestaValidacionPasswd;
 
 @RestController
 @RequestMapping("/users")
@@ -44,7 +46,7 @@ public class UserController {
     }
 
     @PostMapping("/registrar")
-    public String registrar(@RequestBody Map<String, String> credentials) {
+    public ResponseEntity<?> registrar(@RequestBody Map<String, String> credentials) {
 
         JSONObject jsonCredentials = new JSONObject(credentials);
         String email = jsonCredentials.getString("name");
@@ -54,12 +56,17 @@ public class UserController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Crendenciales vacías");
         }
 
+        DtoRespuestaValidacionPasswd validation = this.userService.validatePassword(password, email);
+        if (!validation.strong()) {
+            return ResponseEntity.badRequest().body(validation);
+        }
+
         String result = this.userService.registrar(email, password);
 
         if (result == null) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "El usuario ya existe");
         }
-        return result;
+        return ResponseEntity.ok(result);
     }
 
     @PostMapping("/cancelar")
@@ -96,7 +103,7 @@ public class UserController {
     }
 
     @PostMapping("/resetPassword")
-    public String resetPassword(@RequestBody Map<String, String> body) {
+    public ResponseEntity<?> resetPassword(@RequestBody Map<String, String> body) {
 
         JSONObject jsonRequest = new JSONObject(body);
         String token = jsonRequest.getString("token");
@@ -106,10 +113,20 @@ public class UserController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Token o nueva contraseña vacíos");
         }
 
+        var recoveryEmail = userService.getRecoveryEmailIfTokenIsValid(token);
+        if (recoveryEmail.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token inválido o expirado");
+        }
+
+        DtoRespuestaValidacionPasswd validation = userService.validatePassword(newPassword, recoveryEmail.get());
+        if (!validation.strong()) {
+            return ResponseEntity.badRequest().body(validation);
+        }
+
         boolean ok = userService.resetPassword(token, newPassword);
         if (!ok) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token inválido o expirado");
         }
-        return "Contraseña restablecida exitosamente";
+        return ResponseEntity.ok("Contraseña restablecida exitosamente");
     }
 }
