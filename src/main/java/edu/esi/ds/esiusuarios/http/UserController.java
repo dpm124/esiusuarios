@@ -1,6 +1,7 @@
 package edu.esi.ds.esiusuarios.http;
 
 import java.util.Map;
+import jakarta.annotation.PostConstruct; // Importante para el init
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -13,6 +14,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import edu.esi.ds.esiusuarios.dto.DtoRespuestaValidacionPasswd;
 import edu.esi.ds.esiusuarios.services.UserService;
+import edu.esi.ds.esiusuarios.services.EmailServiceGmail; // Tu implementación real
+import edu.esi.ds.esiusuarios.auxiliares.Manager; // Ajusta el paquete según tu proyecto
 
 @RestController
 @RequestMapping("/users")
@@ -21,6 +24,20 @@ public class UserController {
 
     @Autowired
     private UserService userService;
+
+    // Inyectamos el servicio real gestionado por Spring (tiene los @Value cargados)
+    @Autowired
+    private EmailServiceGmail emailServiceReal;
+
+    /**
+     * Este método se ejecuta automáticamente al arrancar el microservicio.
+     * Vincula el Manager (Singleton manual) con el servicio de email de Spring.
+     */
+    @PostConstruct
+    public void init() {
+        Manager.getInstance().setEmailService(emailServiceReal);
+        System.out.println("[SISTEMA] Puente establecido: Manager vinculado a EmailServiceGmail.");
+    }
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody Map<String, String> credentials) {
@@ -123,6 +140,8 @@ public class UserController {
         }
         return ResponseEntity.ok("Contraseña restablecida exitosamente");
     }
+
+    // --- MÉTODOS HELPER ---
 
     private String value(Map<String, String> body, String primary) {
         return body.get(primary);
