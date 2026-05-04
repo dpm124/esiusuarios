@@ -1,4 +1,4 @@
-package esi.edu.ds.esiusuarios.services;
+package edu.esi.ds.esiusuarios.services;
 
 public class EmailServiceBrevo extends EmailService {
 

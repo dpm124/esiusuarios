@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import edu.esi.ds.esiusuarios.dto.DtoRespuestaValidacionPasswd;
 import edu.esi.ds.esiusuarios.services.UserService;
 
 @RestController
@@ -23,9 +24,8 @@ public class UserController {
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody Map<String, String> credentials) {
-
-        String name = credentials.get("name");
-        String password = credentials.get("password");
+        String name = value(credentials, "name", "email");
+        String password = value(credentials, "pwd", "password");
 
         if (name == null || name.isBlank() || password == null || password.isBlank()) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Credenciales vacías");
@@ -44,15 +44,15 @@ public class UserController {
 
     @PostMapping("/registrar")
     public ResponseEntity<?> registrar(@RequestBody Map<String, String> body) {
-        String email = body.get("name");
-        String password = body.get("password");
+        String email = value(body, "name", "email");
+        String password = value(body, "pwd", "password");
 
         if (email == null || email.isBlank() || password == null || password.isBlank()) {
             return ResponseEntity.badRequest().body("Credenciales incompletas. Por favor, proporcione email y contraseña.");
         }
 
-        Map<String, Object> validation = this.userService.validatePassword(password, email);
-        if (!Boolean.TRUE.equals(validation.get("strong"))) {
+        DtoRespuestaValidacionPasswd validation = this.userService.validatePassword(password, email);
+        if (!validation.strong()) {
             return ResponseEntity.badRequest().body(validation);
         }
 
@@ -60,30 +60,20 @@ public class UserController {
         if (result == null) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body("El usuario ya existe");
         }
-
         return ResponseEntity.ok(result);
     }
 
     @PostMapping("/validar-password")
-    public ResponseEntity<Map<String, Object>> validarPassword(@RequestBody Map<String, String> body) {
-        String email = body.get("name");
-        if (email == null || email.isBlank()) {
-            email = body.get("email");
-        }
-
-        String password = body.get("password");
-        if (password == null || password.isBlank()) {
-            password = body.get("pwd");
-        }
-
+    public ResponseEntity<DtoRespuestaValidacionPasswd> validarPassword(@RequestBody Map<String, String> body) {
+        String email = value(body, "name", "email");
+        String password = value(body, "password", "pwd");
         return ResponseEntity.ok(userService.validatePassword(password, email));
     }
 
     @PostMapping("/cancelar")
     public ResponseEntity<?> cancelar(@RequestBody Map<String, String> credentials) {
-
-        String email = credentials.get("name");
-        String password = credentials.get("password");
+        String email = value(credentials, "name", "email");
+        String password = value(credentials, "password", "pwd");
 
         if (email == null || email.isBlank() || password == null || password.isBlank()) {
             return ResponseEntity.badRequest().body("Credenciales vacías");
@@ -91,35 +81,58 @@ public class UserController {
 
         boolean result = this.userService.cancelarCuenta(email, password);
         if (!result) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                .body("Credenciales incorrectas o usuario no existe");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Credenciales incorrectas o usuario no existe");
         }
         return ResponseEntity.ok("Cuenta cancelada exitosamente");
     }
 
     @PostMapping("/recuperar")
     public ResponseEntity<?> recuperar(@RequestBody Map<String, String> body) {
-
-        String email = body.get("email");
+        String email = value(body, "email", "name");
 
         if (email == null || email.isBlank()) {
             return ResponseEntity.badRequest().body("Email vacío");
         }
 
+        userService.solicitarRecuperacion(email);
         return ResponseEntity.ok("Si el email existe, se ha enviado un correo de recuperación");
     }
 
     @PostMapping("/resetPassword")
     public ResponseEntity<?> resetPassword(@RequestBody Map<String, String> body) {
-
-        String token = body.get("token");
-        String newPassword = body.get("password");
+        String token = value(body, "token");
+        String newPassword = value(body, "password", "pwd");
 
         if (token == null || token.isBlank() || newPassword == null || newPassword.isBlank()) {
             return ResponseEntity.badRequest().body("Token o nueva contraseña vacíos");
         }
 
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED)
-            .body("Restablecimiento de contraseña no disponible en esta versión");
+        var recoveryEmail = userService.getRecoveryEmailIfTokenIsValid(token);
+        if (recoveryEmail.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Token inválido o expirado");
+        }
+
+        DtoRespuestaValidacionPasswd validation = userService.validatePassword(newPassword, recoveryEmail.get());
+        if (!validation.strong()) {
+            return ResponseEntity.badRequest().body(validation);
+        }
+
+        boolean ok = userService.resetPassword(token, newPassword);
+        if (!ok) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Token inválido o expirado");
+        }
+        return ResponseEntity.ok("Contraseña restablecida exitosamente");
+    }
+
+    private String value(Map<String, String> body, String primary) {
+        return body.get(primary);
+    }
+
+    private String value(Map<String, String> body, String primary, String fallback) {
+        String value = body.get(primary);
+        if (value == null || value.isBlank()) {
+            value = body.get(fallback);
+        }
+        return value;
     }
 }

@@ -1,7 +1,7 @@
-package esi.edu.ds.esiusuarios.auxiliares;
+package edu.esi.ds.esiusuarios.auxiliares;
 
-import esi.edu.ds.esiusuarios.services.EmailService;
-import esi.edu.ds.esiusuarios.services.EmailServiceFalso;
+import edu.esi.ds.esiusuarios.services.EmailService;
+import edu.esi.ds.esiusuarios.services.EmailServiceFalso;
 
 public class Manager {
 

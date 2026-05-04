@@ -1,38 +1,34 @@
 package edu.esi.ds.esiusuarios.http;
 
-import java.io.IOException;
-
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.RestController;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-
+import org.springframework.beans.factory.annotation.Autowired;
 import edu.esi.ds.esiusuarios.services.UserService;
-import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import java.io.IOException;
 
 @RestController
 @RequestMapping("/compras")
 public class ComprasController {
 
     @Autowired
-    private UserService userService;
+    private UserService usuariosService;
 
     @PutMapping("/comprar")
-    public void comprar(HttpSession session, HttpServletResponse response, @RequestBody String userToken)
-        throws IOException {
+    public String comprar(HttpSession session, HttpServletResponse response, @RequestBody String userToken)
+            throws IOException {
 
         String sessionId = session.getId();
-        if (userToken == null | userToken.isEmpty()) {
-            response.sendRedirect("http://www.uclm.es/"); // redirige a la página de inicio de sesión si el token no es válido
-            return;
+        if (userToken == null || userToken.isEmpty()) {
+            response.sendRedirect("http://ww.uclm.es");
+            return null;
         }
 
-        this.userService.checkToken(userToken, sessionId); // se llama al servicio para comprobar el token del usuario, y si es válido, se le permite comprar la entrada
+        return this.usuariosService.checkToken(userToken, sessionId);
+
     }
 
-    
-
-    
 }

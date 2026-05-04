@@ -1,11 +1,11 @@
-package esi.edu.ds.esiusuarios.services;
+package edu.esi.ds.esiusuarios.services;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import org.springframework.stereotype.Service;
-import esi.edu.ds.esiusuarios.dto.DtoRespuestaValidacionPasswd;
+import edu.esi.ds.esiusuarios.dto.DtoRespuestaValidacionPasswd;
 import me.gosimple.nbvcxz.Nbvcxz;
 import me.gosimple.nbvcxz.resources.Configuration;
 import me.gosimple.nbvcxz.resources.ConfigurationBuilder;

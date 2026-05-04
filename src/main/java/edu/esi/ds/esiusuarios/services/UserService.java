@@ -1,113 +1,117 @@
 package edu.esi.ds.esiusuarios.services;
 
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
-import edu.esi.ds.esiusuarios.model.User;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
+
+import edu.esi.ds.esiusuarios.auxiliares.Manager;
+import edu.esi.ds.esiusuarios.dao.TokenDao;
+import edu.esi.ds.esiusuarios.dao.UserDao;
+import edu.esi.ds.esiusuarios.dto.DtoRespuestaValidacionPasswd;
+import edu.esi.ds.esiusuarios.model.TokenSession;
+import edu.esi.ds.esiusuarios.model.User;
 
 @Service
 public class UserService {
 
-    private final List<User> users;
+    @Autowired
+    private ContraseñaPoliticasService passwordPolicyService;
 
-    public UserService() {
-        this.users = new ArrayList<>(List.of(
-            new User("Pepe", "pepe123", ""),
-            new User("Ana", "ana123", "")));
-    }
+    @Autowired
+    private TokenRecuperacionService recoveryTokenService;
 
-    public synchronized boolean existeUsuario(String email) {
-        return findByEmail(email).isPresent();
-    }
+    @Autowired
+    private UserDao userDao;
 
-    public synchronized String login(String username, String password) {
-        Optional<User> user = findByEmail(username);
+    @Autowired
+    private TokenDao tokenDao;
+
+    private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
+
+    public String login(String email, String password) {
+        Optional<User> user = userDao.findByEmail(email);
         if (user.isEmpty()) {
             return null;
         }
-        if (!user.get().getPassword().equals(password)) {
+        if (!encoder.matches(password, user.get().getPassword())) {
             return null;
         }
-        return "Login successful";
+
+        TokenSession token = new TokenSession(user.get());
+        tokenDao.save(token);
+        return token.getValor();
     }
 
-    public synchronized String registrar(String email, String password) {
-        if (findByEmail(email).isPresent()) {
+    public String registrar(String email, String password) {
+        Optional<User> existente = userDao.findByEmail(email);
+        if (existente.isPresent()) {
             return null;
         }
 
-        this.users.add(new User(email, password, ""));
+        if (!passwordPolicyService.isPasswordStrong(password, email)) {
+            return "La contraseña no cumple con los requisitos de seguridad.";
+        }
+
+        User newUser = new User(email, encoder.encode(password));
+        userDao.save(newUser);
+
+        Manager.getInstance().getEmailService().sendEmail(email,
+            "asunto", "Bienvenido a esiusuarios",
+            "texto", "Bienvenido al sistema.");
+
         return "Le hemos enviado un email de confirmación a " + email;
     }
 
-    public synchronized Map<String, Object> validatePassword(String password, String email) {
-        int score = 0;
-        List<String> suggestions = new ArrayList<>();
-        String warning;
-
-        if (password == null || password.isBlank()) {
-            warning = "La contraseña no puede estar vacía";
-            suggestions.add("Introduce una contraseña");
-        } else if (password.length() < 6) {
-            warning = "Demasiado corta";
-            suggestions.add("Añade más caracteres");
-        } else {
-            score = 1;
-            if (password.length() >= 8) {
-                score++;
-            } else {
-                suggestions.add("Usa al menos 8 caracteres");
-            }
-
-            if (password.chars().anyMatch(Character::isUpperCase)) {
-                score++;
-            } else {
-                suggestions.add("Añade mayúsculas");
-            }
-
-            if (password.chars().anyMatch(Character::isDigit)) {
-                score++;
-            } else {
-                suggestions.add("Añade números");
-            }
-
-            if (password.chars().anyMatch(ch -> !Character.isLetterOrDigit(ch))) {
-                score++;
-            } else {
-                suggestions.add("Añade caracteres especiales");
-            }
-
-            warning = score >= 4 ? "Contraseña fuerte" : "Añade variedad de caracteres";
+    public String checkToken(String token, String sessionId) {
+        Optional<TokenSession> tokenOpt = tokenDao.findByValor(token);
+        if (tokenOpt.isEmpty()) {
+            return null;
         }
 
-        Map<String, Object> result = new HashMap<>();
-        result.put("strong", score >= 4);
-        result.put("score", Math.min(score, 4));
-        result.put("warning", warning);
-        result.put("suggestions", suggestions);
-        return result;
+        TokenSession t = tokenOpt.get();
+        long tiempoTranscurrido = System.currentTimeMillis() - t.getHora();
+        if (tiempoTranscurrido > 10 * 60 * 1000) {
+            tokenDao.delete(t);
+            return null;
+        }
+        return t.getUsuario().getEmail();
     }
 
-    public synchronized boolean cancelarCuenta(String email, String password) {
-        Optional<User> user = findByEmail(email);
-        if (user.isEmpty() || !user.get().getPassword().equals(password)) {
+    public boolean cancelarCuenta(String email, String password) {
+        Optional<User> userOpt = userDao.findByEmail(email);
+        if (userOpt.isEmpty()) {
             return false;
         }
-        this.users.remove(user.get());
+        if (!encoder.matches(password, userOpt.get().getPassword())) {
+            return false;
+        }
+
+        List<TokenSession> tokens = tokenDao.findByUsuario(userOpt.get());
+        tokenDao.deleteAll(tokens);
+        userDao.delete(userOpt.get());
         return true;
     }
 
-    public String checkToken(String token, String sessionId) {
-        throw new UnsupportedOperationException("Not implemented yet");
+    public boolean existeUsuario(String email) {
+        return userDao.findByEmail(email).isPresent();
     }
 
-    private Optional<User> findByEmail(String email) {
-        return this.users.stream()
-            .filter(user -> user.getName().equals(email))
-            .findFirst();
+    public String solicitarRecuperacion(String email) {
+        return recoveryTokenService.solicitarRecuperacion(email);
+    }
+
+    public boolean resetPassword(String tokenValor, String nuevaPassword) {
+        return recoveryTokenService.resetPassword(tokenValor, nuevaPassword);
+    }
+
+    public Optional<String> getRecoveryEmailIfTokenIsValid(String tokenValor) {
+        return recoveryTokenService.getRecoveryEmailIfTokenIsValid(tokenValor);
+    }
+
+    public DtoRespuestaValidacionPasswd validatePassword(String password, String email) {
+        return passwordPolicyService.validatePassword(password, email);
     }
 }

@@ -1,4 +1,4 @@
-package esi.edu.ds.esiusuarios.dto;
+package edu.esi.ds.esiusuarios.dto;
 
 import java.util.List;
 

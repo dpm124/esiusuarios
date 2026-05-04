@@ -1,12 +1,14 @@
-package esi.edu.ds.esiusuarios.services;
+package edu.esi.ds.esiusuarios.services;
 
 import java.util.List;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
-import esi.edu.ds.esiusuarios.dao.TokenDao;
+
+import edu.esi.ds.esiusuarios.dao.TokenDao;
+import edu.esi.ds.esiusuarios.model.TokenSession;
 import jakarta.transaction.Transactional;
-import esi.edu.ds.esiusuarios.model.TokenSesion;
 
 @Service
 public class TokenLiberadorService {
@@ -20,10 +22,10 @@ public class TokenLiberadorService {
     @Transactional
     public void liberarTokensCaducados() {
 
-        List<TokenSesion> tokens = tokenDao.findAll();
+        List<TokenSession> tokens = tokenDao.findAll();
         long ahora = System.currentTimeMillis();
 
-        for (TokenSesion token : tokens) {
+        for (TokenSession token : tokens) {
             long tiempoTranscurrido = ahora - token.getHora();
             if (tiempoTranscurrido > TIEMPO_LIMITE) {
                 tokenDao.delete(token);

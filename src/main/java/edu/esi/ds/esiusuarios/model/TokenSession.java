@@ -1,4 +1,4 @@
-package esi.edu.ds.esiusuarios.model;
+package edu.esi.ds.esiusuarios.model;
 
 import java.util.UUID;
 
@@ -11,7 +11,7 @@ import jakarta.persistence.Table;
 
 @Entity
 @Table(name = "tokens")
-public class TokenSesion {
+public class TokenSession {
 
     @Id
     @Column(length = 36)
@@ -24,10 +24,10 @@ public class TokenSesion {
     private User usuario;
 
     // Constructor vacío requerido por JPA
-    public TokenSesion() {
+    public TokenSession() {
     }
 
-    public TokenSesion(User usuario) {
+    public TokenSession(User usuario) {
         this.valor = UUID.randomUUID().toString();
         this.hora = System.currentTimeMillis();
         this.usuario = usuario;

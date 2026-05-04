@@ -1,4 +1,4 @@
-package esi.edu.ds.esiusuarios.model;
+package edu.esi.ds.esiusuarios.model;
 
 import jakarta.persistence.*;
 import java.util.UUID;
