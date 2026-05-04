@@ -13,7 +13,7 @@ import edu.esi.ds.esiusuarios.services.UserService;
 
 @RestController
 @RequestMapping("/external")
-@CrossOrigin(origins = "http://localhost:4200")
+@CrossOrigin(origins = "*")
 public class ExternalController {
     
     @Autowired
