@@ -7,7 +7,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import edu.esi.ds.esiusuarios.auxiliares.Manager;
 import edu.esi.ds.esiusuarios.dao.TokenDao;
 import edu.esi.ds.esiusuarios.dao.UserDao;
 import edu.esi.ds.esiusuarios.dto.DtoRespuestaValidacionPasswd;
@@ -28,6 +27,9 @@ public class UserService {
 
     @Autowired
     private TokenDao tokenDao;
+
+    @Autowired
+    private EmailService emailService;
 
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
@@ -58,7 +60,7 @@ public class UserService {
         User newUser = new User(email, encoder.encode(password));
         userDao.save(newUser);
 
-        Manager.getInstance().getEmailService().sendEmail(email,
+        this.emailService.sendEmail(email,
             "asunto", "Bienvenido a esiusuarios",
             "texto", "Bienvenido al sistema.");
 

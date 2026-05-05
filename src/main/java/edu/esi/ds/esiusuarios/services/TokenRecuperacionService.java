@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.Optional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import edu.esi.ds.esiusuarios.auxiliares.Manager;
 import edu.esi.ds.esiusuarios.dao.TokenRecuperacionDao;
 import edu.esi.ds.esiusuarios.dao.UserDao;
 import edu.esi.ds.esiusuarios.model.TokenRecuperacion;
@@ -23,6 +22,9 @@ public class TokenRecuperacionService {
     @Autowired
     private ContraseñaPoliticasService passwordPolicyService;
 
+    @Autowired
+    private EmailServiceGmail emailService; 
+
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
     public String solicitarRecuperacion(String email) {
@@ -38,7 +40,8 @@ public class TokenRecuperacionService {
         tokenRecuperacionDao.save(token);
 
         String enlace = "http://localhost:4200/resetPassword?token=" + token.getValor();
-        Manager.getInstance().getEmailService().sendEmail(email,
+
+        this.emailService.sendEmail(email,
             "asunto", "Recuperación de contraseña",
             "texto", "Haz clic en este enlace para restablecer tu contraseña: " + enlace);
 
