@@ -1,7 +1,6 @@
 package edu.esi.ds.esiusuarios.http;
 
 import java.util.Map;
-import jakarta.annotation.PostConstruct; // Importante para el init
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -13,6 +12,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import edu.esi.ds.esiusuarios.dto.DtoRespuestaValidacionPasswd;
 import edu.esi.ds.esiusuarios.services.UserService;
+import edu.esi.ds.esiusuarios.services.TokenRecuperacionService;
+import edu.esi.ds.esiusuarios.services.ContraseñaPoliticasService;
 
 
 @RestController
@@ -22,6 +23,12 @@ public class UserController {
 
     @Autowired
     private UserService userService;
+
+    @Autowired
+    private TokenRecuperacionService tokenRecuperacionService;
+
+    @Autowired
+    private ContraseñaPoliticasService contraseñaPoliticasService;
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody Map<String, String> credentials) {
@@ -52,7 +59,7 @@ public class UserController {
             return ResponseEntity.badRequest().body("Credenciales incompletas. Por favor, proporcione email y contraseña.");
         }
 
-        DtoRespuestaValidacionPasswd validation = this.userService.validatePassword(password, email);
+        DtoRespuestaValidacionPasswd validation = this.contraseñaPoliticasService.validatePassword(password, email);
         if (!validation.strong()) {
             return ResponseEntity.badRequest().body(validation);
         }
@@ -68,7 +75,7 @@ public class UserController {
     public ResponseEntity<DtoRespuestaValidacionPasswd> validarPassword(@RequestBody Map<String, String> body) {
         String email = value(body, "name", "email");
         String password = value(body, "password", "pwd");
-        return ResponseEntity.ok(userService.validatePassword(password, email));
+        return ResponseEntity.ok(contraseñaPoliticasService.validatePassword(password, email));
     }
 
     @PostMapping("/cancelar")
@@ -95,7 +102,7 @@ public class UserController {
             return ResponseEntity.badRequest().body("Email vacío");
         }
 
-        userService.solicitarRecuperacion(email);
+        tokenRecuperacionService.solicitarRecuperacion(email);
         return ResponseEntity.ok("Si el email existe, se ha enviado un correo de recuperación");
     }
 
@@ -108,17 +115,17 @@ public class UserController {
             return ResponseEntity.badRequest().body("Token o nueva contraseña vacíos");
         }
 
-        var recoveryEmail = userService.getRecoveryEmailIfTokenIsValid(token);
+        var recoveryEmail = tokenRecuperacionService.getRecoveryEmailIfTokenIsValid(token);
         if (recoveryEmail.isEmpty()) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Token inválido o expirado");
         }
 
-        DtoRespuestaValidacionPasswd validation = userService.validatePassword(newPassword, recoveryEmail.get());
+        DtoRespuestaValidacionPasswd validation = contraseñaPoliticasService.validatePassword(newPassword, recoveryEmail.get());
         if (!validation.strong()) {
             return ResponseEntity.badRequest().body(validation);
         }
 
-        boolean ok = userService.resetPassword(token, newPassword);
+        boolean ok = tokenRecuperacionService.resetPassword(token, newPassword);
         if (!ok) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Token inválido o expirado");
         }

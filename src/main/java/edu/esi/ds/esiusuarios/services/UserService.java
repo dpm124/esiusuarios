@@ -20,9 +20,6 @@ public class UserService {
     private ContraseñaPoliticasService passwordPolicyService;
 
     @Autowired
-    private TokenRecuperacionService recoveryTokenService;
-
-    @Autowired
     private UserDao userDao;
 
     @Autowired
@@ -101,19 +98,4 @@ public class UserService {
         return userDao.findByEmail(email).isPresent();
     }
 
-    public String solicitarRecuperacion(String email) {
-        return recoveryTokenService.solicitarRecuperacion(email);
-    }
-
-    public boolean resetPassword(String tokenValor, String nuevaPassword) {
-        return recoveryTokenService.resetPassword(tokenValor, nuevaPassword);
-    }
-
-    public Optional<String> getRecoveryEmailIfTokenIsValid(String tokenValor) {
-        return recoveryTokenService.getRecoveryEmailIfTokenIsValid(tokenValor);
-    }
-
-    public DtoRespuestaValidacionPasswd validatePassword(String password, String email) {
-        return passwordPolicyService.validatePassword(password, email);
-    }
 }
