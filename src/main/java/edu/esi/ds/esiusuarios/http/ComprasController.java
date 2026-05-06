@@ -6,7 +6,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.beans.factory.annotation.Autowired;
-import edu.esi.ds.esiusuarios.services.UserService;
+import edu.esi.ds.esiusuarios.services.AuthenticationService;
 import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
 
@@ -15,7 +15,7 @@ import java.io.IOException;
 public class ComprasController {
 
     @Autowired
-    private UserService usuariosService;
+    private AuthenticationService authenticationService;
 
     @PutMapping("/comprar")
     public String comprar(HttpSession session, HttpServletResponse response, @RequestBody String userToken)
@@ -27,7 +27,7 @@ public class ComprasController {
             return null;
         }
 
-        return this.usuariosService.checkToken(userToken, sessionId);
+        return this.authenticationService.checkToken(userToken, sessionId);
 
     }
 

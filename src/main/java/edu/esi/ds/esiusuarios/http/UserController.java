@@ -11,9 +11,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import edu.esi.ds.esiusuarios.dto.DtoRespuestaValidacionPasswd;
-import edu.esi.ds.esiusuarios.services.UserService;
+import edu.esi.ds.esiusuarios.services.AccountService;
 import edu.esi.ds.esiusuarios.services.TokenRecuperacionService;
 import edu.esi.ds.esiusuarios.services.ContraseñaPoliticasService;
+import edu.esi.ds.esiusuarios.services.AuthenticationService;
 
 
 @RestController
@@ -22,13 +23,16 @@ import edu.esi.ds.esiusuarios.services.ContraseñaPoliticasService;
 public class UserController {
 
     @Autowired
-    private UserService userService;
+    private AccountService userService;
 
     @Autowired
     private TokenRecuperacionService tokenRecuperacionService;
 
     @Autowired
     private ContraseñaPoliticasService contraseñaPoliticasService;
+
+    @Autowired
+    private AuthenticationService authenticationService;
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody Map<String, String> credentials) {
@@ -43,7 +47,7 @@ public class UserController {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Usuario no existe");
         }
 
-        String result = this.userService.login(name, password);
+        String result = this.authenticationService.login(name, password);
         if (result == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Credenciales incorrectas");
         }

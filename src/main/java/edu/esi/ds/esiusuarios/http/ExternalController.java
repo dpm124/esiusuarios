@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
-import edu.esi.ds.esiusuarios.services.UserService;
+import edu.esi.ds.esiusuarios.services.AuthenticationService;
 
 
 @RestController
@@ -17,7 +17,7 @@ import edu.esi.ds.esiusuarios.services.UserService;
 public class ExternalController {
     
     @Autowired
-    private UserService userService;
+    private AuthenticationService authenticationService;
 
     @GetMapping("/checkToken/{token}")
     public String checkToken(@PathVariable String token) {
@@ -25,7 +25,7 @@ public class ExternalController {
         if(token == null || token.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Token no puede ser vacío");
         }
-        String userName = this.userService.checkToken(token, null);
+        String userName = this.authenticationService.checkToken(token, null);
         if(userName == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token inválido");
         }
