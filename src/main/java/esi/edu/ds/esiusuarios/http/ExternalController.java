@@ -5,6 +5,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
@@ -19,7 +20,14 @@ public class ExternalController {
     private AuthenticationService authenticationService;
 
     @GetMapping("/checkToken/{token}")
-    public String checkToken(@PathVariable String token) {
+    public String checkToken(@PathVariable String token, @RequestHeader("X-Internal-Secret") String secret) {
+
+        // OWASP A01 - Control de acceso:
+        // Este endpoint solo debe ser llamado por esientradas, no por el frontend.
+        // Se verifica una cabecera secreta compartida entre ambos backends.
+        if (!"secreto-esi-interno-2025".equals(secret)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Acceso no autorizado");
+        }
 
         if (token == null || token.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Token no puede ser vacío");
