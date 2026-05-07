@@ -39,10 +39,10 @@ public class TokenRecuperacionService {
         TokenRecuperacion token = new TokenRecuperacion(userOpt.get());
         tokenRecuperacionDao.save(token);
 
-        String enlace = "http://localhost:4200/resetPassword?token=" + token.getValor();
+        String enlace = "http://localhost:4200/reset-password?token=" + token.getValor();
         this.emailService.sendEmail(email,
-            "asunto", "Recuperación de contraseña",
-            "texto", "Haz clic en este enlace para restablecer tu contraseña: " + enlace);
+                "asunto", "Recuperación de contraseña",
+                "texto", "Haz clic en este enlace para restablecer tu contraseña: " + enlace);
 
         return "Si el email existe, recibirás un correo con instrucciones.";
     }
