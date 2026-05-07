@@ -16,6 +16,8 @@ import esi.edu.ds.esiusuarios.services.AuthenticationService;
 @CrossOrigin(origins = "http://localhost:4200")
 public class ExternalController {
 
+private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(ExternalController.class);
+
     @Autowired
     private AuthenticationService authenticationService;
 
@@ -26,6 +28,7 @@ public class ExternalController {
         // Este endpoint solo debe ser llamado por esientradas, no por el frontend.
         // Se verifica una cabecera secreta compartida entre ambos backends.
         if (!"secreto-esi-interno-2025".equals(secret)) {
+            log.warn("Intento de acceso no autorizado a /external/checkToken");
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Acceso no autorizado");
         }
 
@@ -34,6 +37,7 @@ public class ExternalController {
         }
         String userName = this.authenticationService.checkToken(token, null);
         if (userName == null) {
+            log.warn("Intento de verificación de token inválido: {}", token);
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token inválido");
         }
         return userName;
