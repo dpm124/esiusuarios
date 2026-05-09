@@ -47,7 +47,7 @@ public class AuthenticationService {
 
         TokenSesion t = tokenOpt.get();
         long tiempoTranscurrido = System.currentTimeMillis() - t.getHora();
-        if (tiempoTranscurrido > 10 * 60 * 1000) {
+        if (tiempoTranscurrido > 120 * 60 * 1000) {
             tokenDao.delete(t);
             log.warn("Intento de verificación de token expirado: {}", token);
             return null;
