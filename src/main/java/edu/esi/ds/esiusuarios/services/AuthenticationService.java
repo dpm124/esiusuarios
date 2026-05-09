@@ -14,6 +14,8 @@ import edu.esi.ds.esiusuarios.dao.UserDao;
 @Service
 public class AuthenticationService {
 
+        private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(AuthenticationService.class);
+
     @Autowired
     private UserDao userDao;
         
@@ -25,9 +27,11 @@ public class AuthenticationService {
     public String login(String email, String password) {
         Optional<User> user = userDao.findByEmail(email);
         if (user.isEmpty()) {
+                    log.warn("Intento de login con email no registrado: {}", email);
             return null;
         }
         if (!encoder.matches(password, user.get().getPassword())) {
+                    log.warn("Intento de login con contraseña incorrecta para el email: {}", email);
             return null;
         }
 
@@ -40,13 +44,15 @@ public class AuthenticationService {
     public String checkToken(String token, String sessionId) {
         Optional<TokenSession> tokenOpt = tokenDao.findByValor(token);
         if (tokenOpt.isEmpty()) {
+                    log.warn("Intento de verificación de token con valor no válido: {}", token);
             return null;
         }
 
         TokenSession t = tokenOpt.get();
         long tiempoTranscurrido = System.currentTimeMillis() - t.getHora();
-        if (tiempoTranscurrido > 10 * 60 * 1000) {
+        if (tiempoTranscurrido > 120 * 60 * 1000) {
             tokenDao.delete(t);
+                    log.warn("Intento de verificación de token expirado: {}", token);
             return null;
         }
         return t.getUsuario().getEmail();
