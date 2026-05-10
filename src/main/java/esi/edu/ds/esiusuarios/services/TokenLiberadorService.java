@@ -14,7 +14,7 @@ public class TokenLiberadorService {
     @Autowired
     private TokenDao tokenDao;
 
-    private static final long TIEMPO_LIMITE = 10 * 60 * 1000; // 10 minutos en milisegundos
+    private static final long TIEMPO_LIMITE = 120 * 60 * 1000; // 120 minutos en milisegundos
 
     @Scheduled(fixedRate = 60 * 1000) // Ejecutar cada minuto
     @Transactional

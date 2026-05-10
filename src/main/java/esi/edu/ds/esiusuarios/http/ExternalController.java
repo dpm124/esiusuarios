@@ -35,7 +35,7 @@ private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(Ex
         if (token == null || token.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Token no puede ser vacío");
         }
-        String userName = this.authenticationService.checkToken(token, null);
+        String userName = this.authenticationService.checkToken(token);
         if (userName == null) {
             log.warn("Intento de verificación de token inválido: {}", token);
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Token inválido");

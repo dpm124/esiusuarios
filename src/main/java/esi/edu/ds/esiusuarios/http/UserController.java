@@ -124,12 +124,6 @@ public class UserController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Token inválido o expirado");
         }
 
-        DtoRespuestaValidacionPasswd validation = contraseñaPoliticasService.validatePassword(newPassword,
-                recoveryEmail.get());
-        if (!validation.strong()) {
-            return ResponseEntity.badRequest().body(validation);
-        }
-
         boolean ok = tokenRecuperacionService.resetPassword(token, newPassword);
         if (!ok) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Token inválido o expirado");

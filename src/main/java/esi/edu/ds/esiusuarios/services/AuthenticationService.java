@@ -38,7 +38,7 @@ public class AuthenticationService {
         return token.getValor();
     }
 
-    public String checkToken(String token, String sessionId) {
+    public String checkToken(String token) {
         Optional<TokenSesion> tokenOpt = tokenDao.findByValor(token);
         if (tokenOpt.isEmpty()) {
             log.warn("Intento de verificación de token con valor no válido: {}", token);
